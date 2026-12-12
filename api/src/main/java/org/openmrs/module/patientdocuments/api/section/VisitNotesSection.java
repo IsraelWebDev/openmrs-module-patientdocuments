@@ -9,7 +9,6 @@
  */
 package org.openmrs.module.patientdocuments.api.section;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -28,6 +27,7 @@ import org.openmrs.Provider;
 import org.openmrs.Visit;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.patientdocuments.api.model.VisitNoteEntry;
+import org.openmrs.module.patientdocuments.common.DateUtil;
 import org.openmrs.util.ConfigUtil;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
@@ -151,7 +151,7 @@ public class VisitNotesSection extends TypedSection<List<VisitNoteEntry>> {
 			log.warn("Visit note obs {} has an encounter with no datetime; rendering placeholder", obs.getUuid());
 			return "—";
 		}
-		return new SimpleDateFormat("yyyy-MM-dd HH:mm").format(dateTime);
+		return DateUtil.formatDateTime(dateTime);
 	}
 
 	/**
@@ -216,7 +216,7 @@ public class VisitNotesSection extends TypedSection<List<VisitNoteEntry>> {
 		            + "Examination unremarkable apart from mild pallor. "
 		            + "Treatment started and review arranged for next week."),
 		    VisitSummarySampleData.msg("visitNotes.provider", "Sample Clinician"),
-		    new SimpleDateFormat("yyyy-MM-dd HH:mm").format(VisitSummarySampleData.hoursAgo(2))));
+		    DateUtil.formatDateTime(VisitSummarySampleData.hoursAgo(2))));
 		return notes;
 	}
 

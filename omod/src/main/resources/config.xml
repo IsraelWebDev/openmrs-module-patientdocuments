@@ -60,6 +60,12 @@
 
 	<!-- Global Properties -->
 	<globalProperty>
+		<property>report.timezone</property>
+		<defaultValue></defaultValue>
+		<description>Timezone (an IANA ID such as Africa/Nairobi) that printed documents show timestamps in when the request does not name one. The visit summary normally sends the browser's timezone; this applies to requests without it and to encounter PDFs. Blank or invalid uses the server's timezone.</description>
+	</globalProperty>
+
+	<globalProperty>
 		<property>report.visitSummary.size.width</property>
 		<defaultValue>210mm</defaultValue>
 		<description>Paper width for the visit summary PDF. Accepts mm, cm, in or pt (a bare number is read as mm), for example 210mm, 21cm, 8.5in. Defaults to A4 portrait. Page margins and the facility logo scale with this value. An unreadable value falls back to 210mm. A single export can override this default with the pageWidth request parameter.</description>

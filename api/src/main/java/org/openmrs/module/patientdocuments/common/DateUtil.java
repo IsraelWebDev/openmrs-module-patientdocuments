@@ -23,6 +23,11 @@ public final class DateUtil {
 	private DateUtil() {
 	}
 
+	/**
+	 * Server zone, like {@link #formatTime}: date-only values (birthdates, onset dates, date
+	 * obs) are calendar values stored as server-local midnight, and converting them to another
+	 * zone would print the day before or after.
+	 */
 	public static String formatDate(Date date) {
 		return date == null ? null : new SimpleDateFormat(DATE_PATTERN).format(date);
 	}
@@ -31,7 +36,13 @@ public final class DateUtil {
 		return date == null ? null : new SimpleDateFormat(TIME_PATTERN).format(date);
 	}
 
+	/** A point in time, so it is printed in {@link ReportTimeZone#current()} to match what the user saw in the app. */
 	public static String formatDateTime(Date date) {
-		return date == null ? null : new SimpleDateFormat(DATE_TIME_PATTERN).format(date);
+		if (date == null) {
+			return null;
+		}
+		SimpleDateFormat format = new SimpleDateFormat(DATE_TIME_PATTERN);
+		format.setTimeZone(ReportTimeZone.current());
+		return format.format(date);
 	}
 }

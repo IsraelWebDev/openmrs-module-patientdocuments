@@ -9,9 +9,11 @@
  */
 package org.openmrs.module.patientdocuments.api.section;
 
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
+import java.util.TimeZone;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -21,6 +23,7 @@ import org.openmrs.GlobalProperty;
 import org.openmrs.Visit;
 import org.openmrs.api.AdministrationService;
 import org.openmrs.api.context.Context;
+import org.openmrs.module.patientdocuments.common.ReportTimeZone;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -151,5 +154,37 @@ public class AbstractVisitSummarySectionTest extends BaseModuleContextSensitiveT
 	public void formatters_shouldReturnEmptyStringForNullDates() {
 		Assertions.assertEquals("", section.date(null));
 		Assertions.assertEquals("", section.datetime(null));
+	}
+
+	/**
+	 * O3-6129: a timestamp is printed in the report zone. Two zones 25 hours apart give two
+	 * different calendar days, so the assertion holds whatever zone the build machine is in.
+	 */
+	@Test
+	public void formatDatetime_shouldPrintInTheReportZone() {
+		TimeZone ahead = TimeZone.getTimeZone("Pacific/Kiritimati");
+		TimeZone behind = TimeZone.getTimeZone("Pacific/Pago_Pago");
+
+		String aheadText = ReportTimeZone.withZone(ahead, () -> section.datetime(date));
+		String behindText = ReportTimeZone.withZone(behind, () -> section.datetime(date));
+
+		Assertions.assertEquals(inZone(ahead), aheadText);
+		Assertions.assertEquals(inZone(behind), behindText);
+		Assertions.assertNotEquals(aheadText.substring(0, 10), behindText.substring(0, 10));
+	}
+
+	/** Date-only values are calendar values: a birthdate must not move a day with the reader's zone. */
+	@Test
+	public void formatDate_shouldIgnoreTheReportZone() {
+		Assertions.assertEquals("2026-06-24",
+		    ReportTimeZone.withZone(TimeZone.getTimeZone("Pacific/Kiritimati"), () -> section.date(date)));
+		Assertions.assertEquals("2026-06-24",
+		    ReportTimeZone.withZone(TimeZone.getTimeZone("Pacific/Pago_Pago"), () -> section.date(date)));
+	}
+
+	private String inZone(TimeZone zone) {
+		SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ENGLISH);
+		format.setTimeZone(zone);
+		return format.format(date);
 	}
 }

@@ -18,16 +18,20 @@ import org.openmrs.GlobalProperty;
 import org.openmrs.Visit;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.patientdocuments.api.model.VisitNoteEntry;
+import org.openmrs.module.patientdocuments.common.ReportTimeZone;
 import org.openmrs.module.patientdocuments.testconfig.GlobalPropertyRestorer;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
 import javax.xml.parsers.DocumentBuilderFactory;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
+import java.util.TimeZone;
 
 /**
  * Integration tests for VisitNotesSection.
@@ -334,5 +338,26 @@ public class VisitNotesSectionTest extends BaseModuleContextSensitiveTest {
 		Context.getAdministrationService().saveGlobalProperty(new GlobalProperty(ENABLED_GP, "false"));
 
 		Assertions.assertFalse(section.isEnabled());
+	}
+
+	/**
+	 * O3-6129: note times print in the report zone, not the server's. The dataset's 10:00 is
+	 * server-local, so the expected value is that same instant rendered in each zone; two
+	 * zones 25 hours apart keep the test meaningful whatever zone the build machine is in.
+	 */
+	@Test
+	public void gatherData_shouldFormatNoteTimesInTheReportZone() throws Exception {
+		Visit visit = Context.getVisitService().getVisit(601);
+		Date firstNoteAt = new SimpleDateFormat("yyyy-MM-dd HH:mm").parse("2025-06-01 10:00");
+
+		for (String zoneId : Arrays.asList("Pacific/Kiritimati", "Pacific/Pago_Pago")) {
+			TimeZone zone = TimeZone.getTimeZone(zoneId);
+			SimpleDateFormat expected = new SimpleDateFormat("yyyy-MM-dd HH:mm");
+			expected.setTimeZone(zone);
+
+			List<VisitNoteEntry> notes = ReportTimeZone.withZone(zone, () -> section.gatherData(visit));
+
+			Assertions.assertEquals(expected.format(firstNoteAt), notes.get(0).getDateTime(), zoneId);
+		}
 	}
 }

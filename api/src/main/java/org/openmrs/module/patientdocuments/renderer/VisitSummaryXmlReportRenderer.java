@@ -16,6 +16,7 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.TimeZone;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
@@ -37,6 +38,7 @@ import org.openmrs.api.context.Context;
 import org.openmrs.module.patientdocuments.api.section.VisitSummarySampleData;
 import org.openmrs.module.patientdocuments.api.section.VisitSummarySection;
 import org.openmrs.module.patientdocuments.common.PatientDocumentsConstants;
+import org.openmrs.module.patientdocuments.common.ReportTimeZone;
 import org.openmrs.util.ConfigUtil;
 import org.openmrs.module.reporting.common.Localized;
 import org.openmrs.module.reporting.dataset.DataSet;
@@ -106,12 +108,16 @@ public class VisitSummaryXmlReportRenderer extends ReportDesignRenderer {
 
 		if (results.getDataSets().containsKey(DATASET_KEY_VISIT_SUMMARY_FIELDS)) {
 			DataSet dataSet = results.getDataSets().get(DATASET_KEY_VISIT_SUMMARY_FIELDS);
-			for (DataSetRow row : dataSet) {
-				Visit visit = (Visit) row.getColumnValue("visit");
-				if (visit != null) {
-					buildXmlFromVisit(doc, root, visit);
+			TimeZone zone = ReportTimeZone.resolve(requestedTimeZone(results.getContext()));
+			ReportTimeZone.withZone(zone, () -> {
+				for (DataSetRow row : dataSet) {
+					Visit visit = (Visit) row.getColumnValue("visit");
+					if (visit != null) {
+						buildXmlFromVisit(doc, root, visit);
+					}
 				}
-			}
+				return null;
+			});
 		}
 
 		writeToOutputStream(doc, out);
@@ -197,6 +203,14 @@ public class VisitSummaryXmlReportRenderer extends ReportDesignRenderer {
 			}
 		}
 		return count;
+	}
+
+	private String requestedTimeZone(EvaluationContext context) {
+		if (context == null) {
+			return null;
+		}
+		Object value = context.getParameterValue(PatientDocumentsConstants.VISIT_SUMMARY_TIMEZONE_PARAMETER);
+		return value != null ? value.toString() : null;
 	}
 
 	private void buildXmlFromVisit(Document doc, Element root, Visit visit) {

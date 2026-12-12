@@ -21,6 +21,7 @@ import org.openmrs.Encounter;
 import org.openmrs.Visit;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.patientdocuments.common.PatientDocumentsConstants;
+import org.openmrs.module.patientdocuments.common.ReportTimeZone;
 import org.openmrs.util.ConfigUtil;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -134,33 +135,41 @@ public abstract class AbstractVisitSummarySection implements VisitSummarySection
 	 * (default yyyy-MM-dd) in the authenticated user's locale. Returns "" for null dates.
 	 */
 	protected String formatDate(Date date) {
-		return formatWithConfiguredPattern(date, "report.visitSummary.dateFormat", "yyyy-MM-dd");
+		// Server zone: date-only values are calendar values (see DateUtil.formatDate).
+		return formatWithConfiguredPattern(date, "report.visitSummary.dateFormat", "yyyy-MM-dd", false);
 	}
 
 	/**
 	 * Formats a timestamp using the pattern from report.visitSummary.datetimeFormat
-	 * (default yyyy-MM-dd HH:mm:ss) in the authenticated user's locale. Returns "" for null dates.
+	 * (default yyyy-MM-dd HH:mm:ss) in the authenticated user's locale and the report timezone
+	 * (see ReportTimeZone). Returns "" for null dates.
 	 */
 	protected String formatDatetime(Date date) {
-		return formatWithConfiguredPattern(date, "report.visitSummary.datetimeFormat", "yyyy-MM-dd HH:mm:ss");
+		return formatWithConfiguredPattern(date, "report.visitSummary.datetimeFormat", "yyyy-MM-dd HH:mm:ss", true);
 	}
 
 	// An invalid configured pattern is logged and the default pattern used instead,
 	// so a bad global property can never fail the whole PDF.
-	private String formatWithConfiguredPattern(Date date, String patternKey, String defaultPattern) {
+	private String formatWithConfiguredPattern(Date date, String patternKey, String defaultPattern,
+			boolean inReportZone) {
 		if (date == null) {
 			return "";
 		}
 		String pattern = ConfigUtil.getProperty(patternKey, defaultPattern);
 		Locale locale = Context.getLocale();
+		SimpleDateFormat format;
 		try {
-			return new SimpleDateFormat(pattern, locale).format(date);
+			format = new SimpleDateFormat(pattern, locale);
 		}
 		catch (IllegalArgumentException e) {
 			log.warn("Global property '{}' has invalid date pattern '{}'; defaulting to {}",
 					patternKey, pattern, defaultPattern);
-			return new SimpleDateFormat(defaultPattern, locale).format(date);
+			format = new SimpleDateFormat(defaultPattern, locale);
 		}
+		if (inReportZone) {
+			format.setTimeZone(ReportTimeZone.current());
+		}
+		return format.format(date);
 	}
 
 	protected List<Encounter> getNonVoidedEncounters(Visit visit) {

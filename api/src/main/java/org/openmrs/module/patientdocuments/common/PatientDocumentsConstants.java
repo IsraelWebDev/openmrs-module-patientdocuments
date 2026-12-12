@@ -70,6 +70,13 @@ public class PatientDocumentsConstants {
 
 	public static final String VISIT_SUMMARY_PAGE_HEIGHT_PARAMETER = "pageHeight";
 
+	/**
+	 * Per-request timezone (an IANA ID such as Asia/Jerusalem) for the visit summary's
+	 * timestamps; absent or invalid, ReportTimeZone falls back to the global property and then
+	 * the server zone.
+	 */
+	public static final String VISIT_SUMMARY_TIMEZONE_PARAMETER = "timezone";
+
 	public static final String NO_DATA_RECORDED_PLACEHOLDER = "No data recorded";
 
 	public static final String MISSING_VALUE_PLACEHOLDER = "-";

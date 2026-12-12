@@ -45,6 +45,10 @@ import org.springframework.web.bind.annotation.RequestParam;
  * same validation: an unreadable size warns and falls back to A4 rather than failing the
  * render. Each dimension is independent, so a request naming only one keeps the configured
  * default for the other.
+ * <p>
+ * Supports an optional {@code timezone} parameter (an IANA ID such as {@code Asia/Jerusalem},
+ * normally the browser's zone) that timestamps are printed in. Absent or invalid, the
+ * {@code report.timezone} global property and then the server zone are used.
  */
 @Controller
 @RequestMapping(value = "/rest/" + RestConstants.VERSION_1 + "/" + MODULE_ARTIFACT_ID + "/" + VISIT_SUMMARY_ID)
@@ -60,9 +64,9 @@ public class VisitSummaryPdfExportController extends BaseRestController {
 	}
 
 	private ResponseEntity<byte[]> writeResponse(String visitUuid, boolean inline, String pageWidth,
-	        String pageHeight) {
+	        String pageHeight, String timezone) {
 		try {
-			byte[] pdfBytes = pdfReport.generatePdf(visitUuid, pageWidth, pageHeight);
+			byte[] pdfBytes = pdfReport.generatePdf(visitUuid, pageWidth, pageHeight, timezone);
 
 			HttpHeaders headers = new HttpHeaders();
 			headers.set("Content-Type", "application/pdf");
@@ -89,13 +93,14 @@ public class VisitSummaryPdfExportController extends BaseRestController {
 	        @RequestParam(value = "visitUuid") String visitUuid,
 	        @RequestParam(value = "inline", required = false, defaultValue = "true") boolean inline,
 	        @RequestParam(value = "pageWidth", required = false) String pageWidth,
-	        @RequestParam(value = "pageHeight", required = false) String pageHeight) {
+	        @RequestParam(value = "pageHeight", required = false) String pageHeight,
+	        @RequestParam(value = "timezone", required = false) String timezone) {
 
 		Visit visit = Context.getVisitService().getVisitByUuid(visitUuid);
 		if (visit == null) {
 			return ResponseEntity.notFound().build();
 		}
 
-		return writeResponse(visitUuid, inline, pageWidth, pageHeight);
+		return writeResponse(visitUuid, inline, pageWidth, pageHeight, timezone);
 	}
 }

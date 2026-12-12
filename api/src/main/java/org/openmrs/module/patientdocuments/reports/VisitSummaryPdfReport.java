@@ -86,12 +86,21 @@ public class VisitSummaryPdfReport {
 	 * @param pageHeight the same for {@code report.visitSummary.size.height}
 	 */
 	public byte[] generatePdf(String visitUuid, String pageWidth, String pageHeight)  {
+		return generatePdf(visitUuid, pageWidth, pageHeight, null);
+	}
+
+	/**
+	 * @param timezone IANA zone ID to print timestamps in for this render only; null, blank or
+	 *                 invalid falls back to the {@code report.timezone} global property, then the
+	 *                 server zone
+	 */
+	public byte[] generatePdf(String visitUuid, String pageWidth, String pageHeight, String timezone)  {
 		Context.requirePrivilege(PatientDocumentsPrivilegeConstants.VIEW_VISIT_SUMMARY);
 
 		// Visit existence is validated by the controller (404) and the evaluator
 		// (returns empty DataSet). No redundant fetch here.
 		try {
-			ReportData reportData = createReportData(visitUuid, pageWidth, pageHeight);
+			ReportData reportData = createReportData(visitUuid, pageWidth, pageHeight, timezone);
 			byte[] xmlBytes = renderReportToXml(reportData);
 			return transformXmlToPdf(xmlBytes);
 		}
@@ -127,11 +136,12 @@ public class VisitSummaryPdfReport {
 		}
 	}
 
-	private ReportData createReportData(String visitUuid, String pageWidth, String pageHeight)  {
+	private ReportData createReportData(String visitUuid, String pageWidth, String pageHeight, String timezone)  {
 		EvaluationContext context = new EvaluationContext();
 		context.addParameterValue("visitUuid", visitUuid);
 		addIfPresent(context, PatientDocumentsConstants.VISIT_SUMMARY_PAGE_WIDTH_PARAMETER, pageWidth);
 		addIfPresent(context, PatientDocumentsConstants.VISIT_SUMMARY_PAGE_HEIGHT_PARAMETER, pageHeight);
+		addIfPresent(context, PatientDocumentsConstants.VISIT_SUMMARY_TIMEZONE_PARAMETER, timezone);
 
 		VisitSummaryDataSetDefinition dsd = new VisitSummaryDataSetDefinition();
 		DataSet dataSet = evaluator.evaluate(dsd, context);

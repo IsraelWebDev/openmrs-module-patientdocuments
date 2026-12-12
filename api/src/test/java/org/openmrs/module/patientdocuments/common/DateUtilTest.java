@@ -13,7 +13,9 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.text.SimpleDateFormat;
+import java.time.Instant;
 import java.util.Date;
+import java.util.TimeZone;
 
 public class DateUtilTest {
 
@@ -41,5 +43,28 @@ public class DateUtilTest {
 		Assertions.assertNull(DateUtil.formatDate(null));
 		Assertions.assertNull(DateUtil.formatTime(null));
 		Assertions.assertNull(DateUtil.formatDateTime(null));
+	}
+
+	/** The O3-6129 case: a note saved at 14:31 UTC, printed for a user in UTC+3. */
+	@Test
+	public void formatters_shouldFormatInTheCurrentReportZone() {
+		Date savedAt = Date.from(Instant.parse("2026-10-14T14:31:00Z"));
+
+		Assertions.assertEquals("2026-10-14 17:31", ReportTimeZone.withZone(TimeZone.getTimeZone("Asia/Jerusalem"),
+		    () -> DateUtil.formatDateTime(savedAt)));
+		Assertions.assertEquals("2026-10-14 14:31", ReportTimeZone.withZone(TimeZone.getTimeZone("UTC"),
+		    () -> DateUtil.formatDateTime(savedAt)));
+	}
+
+	/** A birthdate stored as server-local midnight must not become the day before west of the server. */
+	@Test
+	public void calendarFormatters_shouldIgnoreTheReportZone() throws Exception {
+		Date birthdate = at("2026-07-04 00:00:00");
+		Date clockTime = at("2026-07-04 09:25:00");
+
+		Assertions.assertEquals("2026-07-04", ReportTimeZone.withZone(TimeZone.getTimeZone("Pacific/Pago_Pago"),
+		    () -> DateUtil.formatDate(birthdate)));
+		Assertions.assertEquals("09:25", ReportTimeZone.withZone(TimeZone.getTimeZone("Pacific/Kiritimati"),
+		    () -> DateUtil.formatTime(clockTime)));
 	}
 }
